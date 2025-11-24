@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMPRESSIONISM ME</title>
+    <!--
+ _   _           _        _       _         ______     ______ 
+| \ | | ___  ___| |_ __ _| | __ _(_) __ _  / ___\ \   / / ___|
+|  \| |/ _ \/ __| __/ _` | |/ _` | |/ _` | \___ \\ \ / / |  _ 
+| |\  | (_) \__ \ || (_| | | (_| | | (_| |_ ___) |\ V /| |_| |
+|_| \_|\___/|___/\__\__,_|_|\__, |_|\__,_(_)____/  \_/  \____|
+                            |___/                             
+    -->
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #1a1a1a;
+            font-family: 'Courier Prime', monospace;
+            color: #fff;
+            overflow: hidden;
+        }
+        
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* BOTTOM TEXT */
+        #bottomText {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.8);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px 30px;
+            border-radius: 10px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+        
+        #bottomText.hidden {
+            display: none;
+        }
+        
+        /* CAPTURE BUTTON */
+        #captureBtn {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.3s;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        
+        #captureBtn:hover {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        #captureBtn.hidden {
+            display: none;
+        }
+        
+        button {
+            background: #fff;
+            color: #1a1a1a;
+            border: none;
+            padding: 12px 24px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Courier Prime', monospace;
+            cursor: pointer;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+        
+        button:hover {
+            transform: scale(0.98);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* START SCREEN */
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            z-index: 200;
+        }
+        
+        #startScreen.hidden {
+            display: none;
+        }
+        
+        #startTitle {
+            font-size: 18px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-align: center;
+            margin-bottom: 4px;
+        }
+        
+        #startSubtitle {
+            font-size: 12px;
+            letter-spacing: 0.5px;
+            color: rgba(255, 255, 255, 0.6);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        /* COUNTDOWN */
+        #countdown {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 120px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+            z-index: 150;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        #countdown.show {
+            opacity: 1;
+        }
+        
+        /* POLAROID */
+        #polaroidWrapper {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            z-index: 200;
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        #polaroidWrapper.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+        
+        #polaroidContainer {
+            position: relative;
+            background: white;
+            padding: 20px 20px 60px 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+            max-width: 90vw;
+        }
+        
+        #polaroidImage {
+            width: 300px;
+            height: 400px;
+            object-fit: cover;
+            display: block;
+        }
+        
+        #polaroidText {
+            text-align: center;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #666;
+            max-width: 300px;
+            word-wrap: break-word;
+            line-height: 1.4;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        #closePolaroid {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            width: 40px;
+            height: 40px;
+            background: #1a1a1a;
+            color: #fff;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            line-height: 1;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s;
+        }
+        
+        #closePolaroid:hover {
+            transform: scale(0.98);
+        }
+        
+        #downloadPolaroid {
+            position: absolute;
+            bottom: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 201;
+        }
+        
+        video {
+            display: none;
+        }
+        
+        /* MOBILE ADJUSTMENTS */
+        @media (max-width: 600px) {
+            #controls {
+                padding: 12px;
+                flex-wrap: wrap;
+            }
+            
+            #title {
+                order: 1;
+                width: 100%;
+                text-align: center;
+                margin-bottom: 8px;
+            }
+            
+            #status {
+                order: 2;
+                width: 100%;
+                margin-bottom: 8px;
+            }
+            
+            #startTitle {
+                font-size: 18px;
+            }
+            
+            #countdown {
+                font-size: 80px;
+            }
+            
+            #polaroidImage {
+                width: 250px;
+                height: 333px;
+            }
+            
+            #bottomText {
+                font-size: 12px;
+                padding: 12px 24px;
+                bottom: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        
+        <!-- START SCREEN -->
+        <div id="startScreen">
+            <div id="startTitle">IMPRESSIONISM ME</div>
+            <div id="startSubtitle">Or not. who am I?</div>
+            <button id="startBtn">I'LL TRY</button>
+        </div>
+        
+        <!-- BOTTOM TEXT -->
+        <div id="bottomText" class="hidden"></div>
+        
+        <!-- CAPTURE BUTTON -->
+        <button id="captureBtn" class="hidden">📷</button>
+        
+        <!-- COUNTDOWN -->
+        <div id="countdown"></div>
+        
+        <!-- POLAROID -->
+        <div id="polaroidWrapper">
+            <div id="polaroidContainer">
+                <button id="closePolaroid">×</button>
+                <img id="polaroidImage" alt="Captured moment">
+                <div id="polaroidText"></div>
+            </div>
+            
+            <!-- DOWNLOAD BUTTON -->
+            <button id="downloadPolaroid">DESCARGAR</button>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const startScreen = document.getElementById('startScreen');
+        const startBtn = document.getElementById('startBtn');
+        const bottomText = document.getElementById('bottomText');
+        const captureBtn = document.getElementById('captureBtn');
+        const polaroidWrapper = document.getElementById('polaroidWrapper');
+        const polaroidImage = document.getElementById('polaroidImage');
+        const closePolaroid = document.getElementById('closePolaroid');
+        const downloadPolaroid = document.getElementById('downloadPolaroid');
+        const countdown = document.getElementById('countdown');
+        
+        let width, height;
+        let prevPixels = null;
+        let motionAmount = 0;
+        let motionHistory = [];
+        let isCapturing = false;
+        let videoWidth = 0;
+        let videoHeight = 0;
+        let animationId = null;
+        
+        // Configuración
+        const motionThreshold = 25;
+        const colorTransitionSpeed = 0.05;
+        
+        // Paleta de colores base
+        const baseColors = [
+            { r: 255, g: 140, b: 140 },
+            { r: 255, g: 180, b: 160 },
+            { r: 255, g: 200, b: 180 },
+            { r: 240, g: 160, b: 140 },
+            { r: 255, g: 220, b: 200 },
+        ];
+        
+        const motionColorPalettes = [
+            [
+                { r: 255, g: 120, b: 180 },
+                { r: 255, g: 160, b: 140 },
+                { r: 255, g: 180, b: 120 },
+                { r: 240, g: 140, b: 160 },
+                { r: 255, g: 200, b: 160 },
+            ],
+            [
+                { r: 255, g: 160, b: 160 },
+                { r: 255, g: 140, b: 180 },
+                { r: 255, g: 190, b: 150 },
+                { r: 240, g: 130, b: 170 },
+                { r: 255, g: 210, b: 180 },
+            ],
+            [
+                { r: 255, g: 150, b: 150 },
+                { r: 255, g: 170, b: 130 },
+                { r: 255, g: 190, b: 160 },
+                { r: 250, g: 140, b: 150 },
+                { r: 255, g: 200, b: 170 },
+            ]
+        ];
+        
+        let currentColors = JSON.parse(JSON.stringify(baseColors));
+        let targetColors = JSON.parse(JSON.stringify(baseColors));
+        
+        // Frases random para el texto bottom
+        const phrases = [
+            "your pixels are brushstrokes",
+            "digital impressions, analog feelings",
+            "you exist in soft focus",
+            "rendered in warmth, not data",
+            "blurred but beautiful",
+            "brushstrokes become reality",
+            "fragments of light",
+            "impression, not perfection",
+            "you are made of light and time"
+        ];
+        
+        function getRandomPhrase() {
+            return phrases[Math.floor(Math.random() * phrases.length)];
+        }
+        
+        function lerpColor(colorA, colorB, t) {
+            return {
+                r: colorA.r + (colorB.r - colorA.r) * t,
+                g: colorA.g + (colorB.g - colorA.g) * t,
+                b: colorA.b + (colorB.b - colorA.b) * t
+            };
+        }
+        
+        function updateColors(motion) {
+            if (motion > 0.3) {
+                const paletteIndex = Math.floor(Math.random() * motionColorPalettes.length);
+                targetColors = motionColorPalettes[paletteIndex];
+            } else if (motion < 0.1) {
+                targetColors = baseColors;
+            }
+            
+            for (let i = 0; i < currentColors.length; i++) {
+                currentColors[i] = lerpColor(currentColors[i], targetColors[i], colorTransitionSpeed);
+            }
+        }
+        
+        function detectMotion(currentPixels) {
+            if (!prevPixels) {
+                prevPixels = new Uint8ClampedArray(currentPixels);
+                return 0;
+            }
+            
+            let totalDiff = 0;
+            const step = 4;
+            const threshold = 15;
+            
+            for (let i = 0; i < currentPixels.length; i += step * 10) {
+                const diff = Math.abs(currentPixels[i] - prevPixels[i]) +
+                            Math.abs(currentPixels[i + 1] - prevPixels[i + 1]) +
+                            Math.abs(currentPixels[i + 2] - prevPixels[i + 2]);
+                
+                if (diff > threshold) {
+                    totalDiff += diff;
+                }
+            }
+            
+            prevPixels = new Uint8ClampedArray(currentPixels);
+            const normalizedMotion = (totalDiff / (currentPixels.length / 4)) * 2;
+            
+            motionHistory.push(normalizedMotion);
+            if (motionHistory.length > 10) {
+                motionHistory.shift();
+            }
+            
+            const avgMotion = motionHistory.reduce((a, b) => a + b, 0) / motionHistory.length;
+            return avgMotion;
+        }
+        
+        function addGrainTexture(ctx) {
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const data = imageData.data;
+            
+            for (let i = 0; i < data.length; i += 4) {
+                const grain = (Math.random() - 0.5) * 15;
+                data[i] += grain;
+                data[i + 1] += grain;
+                data[i + 2] += grain;
+            }
+            
+            ctx.putImageData(imageData, 0, 0);
+        }
+        
+        function animate() {
+            if (!video.videoWidth || !video.videoHeight) {
+                animationId = requestAnimationFrame(animate);
+                return;
+            }
+            
+            ctx.fillStyle = 'rgba(26, 26, 26, 0.08)';
+            ctx.fillRect(0, 0, width, height);
+            
+            const videoAspect = videoWidth / videoHeight;
+            const canvasAspect = width / height;
+            
+            let drawWidth, drawHeight, offsetX, offsetY;
+            
+            if (canvasAspect > videoAspect) {
+                drawWidth = width;
+                drawHeight = width / videoAspect;
+                offsetX = 0;
+                offsetY = (height - drawHeight) / 2;
+            } else {
+                drawHeight = height;
+                drawWidth = height * videoAspect;
+                offsetX = (width - drawWidth) / 2;
+                offsetY = 0;
+            }
+            
+            ctx.save();
+            ctx.globalAlpha = 0.25;
+            ctx.filter = 'blur(12px) saturate(1.4) contrast(1.1)';
+            ctx.translate(width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, offsetX, offsetY, drawWidth, drawHeight);
+            ctx.restore();
+            
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = width / 4;
+            tempCanvas.height = height / 4;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+            const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+            const motion = detectMotion(imageData.data);
+            motionAmount = motion / 1000;
+            
+            updateColors(motionAmount);
+            
+            if (Math.random() > 0.6) {
+                addGrainTexture(ctx);
+            }
+            
+            const gradient = ctx.createRadialGradient(
+                width / 2, height / 2, width * 0.3,
+                width / 2, height / 2, width * 0.8
+            );
+            gradient.addColorStop(0, 'rgba(26, 26, 26, 0)');
+            gradient.addColorStop(1, 'rgba(26, 26, 26, 0.4)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+            
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        
+        async function initCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { 
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+                
+                video.srcObject = stream;
+                
+                // Esperar a que el video esté listo
+                await new Promise((resolve) => {
+                    video.onloadedmetadata = () => {
+                        video.play();
+                        resolve();
+                    };
+                });
+                
+                // Capturar dimensiones reales del video
+                videoWidth = video.videoWidth;
+                videoHeight = video.videoHeight;
+                
+                // Establecer frase random
+                const randomPhrase = getRandomPhrase();
+                bottomText.textContent = randomPhrase;
+                
+                resizeCanvas();
+                startScreen.classList.add('hidden');
+                bottomText.classList.remove('hidden');
+                captureBtn.classList.remove('hidden');
+                
+                // Iniciar animación
+                animate();
+                
+            } catch (err) {
+                console.error('Error al acceder a la cámara:', err);
+                alert('No se pudo acceder a la cámara. Por favor, permite el acceso.');
+            }
+        }
+        
+        function downloadPolaroidImage() {
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            const polaroidWidth = 340;
+            const padding = 20;
+            const imageWidth = 300;
+            const imageHeight = 400;
+            const textSpace = 80;
+            const polaroidHeight = padding + imageHeight + textSpace + padding;
+            
+            tempCanvas.width = polaroidWidth;
+            tempCanvas.height = polaroidHeight;
+            
+            tempCtx.fillStyle = 'white';
+            tempCtx.fillRect(0, 0, polaroidWidth, polaroidHeight);
+            
+            const img = new Image();
+            img.onload = () => {
+                // Dibujar imagen manteniendo aspect ratio (object-fit: cover)
+                const imgAspect = img.width / img.height;
+                const targetAspect = imageWidth / imageHeight;
+                
+                let drawWidth, drawHeight, offsetX, offsetY;
+                
+                if (imgAspect > targetAspect) {
+                    // Imagen más ancha - ajustar por altura
+                    drawHeight = imageHeight;
+                    drawWidth = imageHeight * imgAspect;
+                    offsetX = padding - (drawWidth - imageWidth) / 2;
+                    offsetY = padding;
+                } else {
+                    // Imagen más alta - ajustar por ancho
+                    drawWidth = imageWidth;
+                    drawHeight = imageWidth / imgAspect;
+                    offsetX = padding;
+                    offsetY = padding - (drawHeight - imageHeight) / 2;
+                }
+                
+                // Clip para mantener dentro del área de la imagen
+                tempCtx.save();
+                tempCtx.beginPath();
+                tempCtx.rect(padding, padding, imageWidth, imageHeight);
+                tempCtx.clip();
+                tempCtx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+                tempCtx.restore();
+                
+                // Añadir texto en la parte inferior
+                tempCtx.fillStyle = '#666';
+                tempCtx.font = '12px "Courier New", monospace';
+                tempCtx.textAlign = 'center';
+                
+                const text = bottomText.textContent.toUpperCase();
+                const maxWidth = 280;
+                const lineHeight = 18;
+                const words = text.split(' ');
+                let line = '';
+                let y = padding + imageHeight + 30;
+                
+                for (let i = 0; i < words.length; i++) {
+                    const testLine = line + words[i] + ' ';
+                    const metrics = tempCtx.measureText(testLine);
+                    
+                    if (metrics.width > maxWidth && i > 0) {
+                        tempCtx.fillText(line.trim(), polaroidWidth / 2, y);
+                        line = words[i] + ' ';
+                        y += lineHeight;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                tempCtx.fillText(line.trim(), polaroidWidth / 2, y);
+                
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+                link.download = `impressionism-me-${timestamp}.png`;
+                link.href = tempCanvas.toDataURL('image/png');
+                link.click();
+            };
+            img.src = polaroidImage.src;
+        }
+        
+        startBtn.addEventListener('click', initCamera);
+        
+        captureBtn.addEventListener('click', () => {
+            if (isCapturing) return;
+            isCapturing = true;
+            
+            let count = 3;
+            countdown.textContent = count;
+            countdown.classList.add('show');
+            
+            const countdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdown.textContent = count;
+                } else {
+                    countdown.textContent = '📸';
+                    setTimeout(() => {
+                        const imageData = canvas.toDataURL('image/png');
+                        polaroidImage.src = imageData;
+                        
+                        // Copiar la frase actual a la polaroid
+                        const polaroidText = document.getElementById('polaroidText');
+                        polaroidText.textContent = bottomText.textContent;
+                        
+                        polaroidWrapper.classList.add('show');
+                        bottomText.classList.add('hidden');
+                        captureBtn.classList.add('hidden');
+                        
+                        countdown.classList.remove('show');
+                        isCapturing = false;
+                    }, 500);
+                    clearInterval(countdownInterval);
+                }
+            }, 1000);
+        });
+        
+        closePolaroid.addEventListener('click', () => {
+            polaroidWrapper.classList.remove('show');
+            bottomText.classList.remove('hidden');
+            captureBtn.classList.remove('hidden');
+        });
+        
+        downloadPolaroid.addEventListener('click', downloadPolaroidImage);
+        
+        window.addEventListener('resize', resizeCanvas);
+    </script>
+</body>
+</html>
